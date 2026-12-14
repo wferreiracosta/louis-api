@@ -2,6 +2,7 @@ package br.com.wferreiracosta.louis.controllers;
 
 import br.com.wferreiracosta.louis.models.parameters.UserParameter;
 import br.com.wferreiracosta.louis.repositories.UserRepository;
+import br.com.wferreiracosta.louis.services.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,11 +29,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @ExtendWith(OutputCaptureExtension.class)
 class PasswordStorageIntegrationTest {
+    @Autowired JwtService jwt;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired UserRepository users;
     @Autowired PasswordEncoder encoder;
     @Autowired org.springframework.context.ApplicationContext context;
+
+    private Long registeredId;
 
     private String register(String route, String password) throws Exception {
         String id = UUID.randomUUID().toString();
@@ -47,6 +51,7 @@ class PasswordStorageIntegrationTest {
         assertThat(encoder.matches("wrong", user.getPassword())).isFalse();
         assertThat(user.getPasswordEncoding()).isEqualTo("BCRYPT");
         assertThat(body).doesNotContain(user.getPassword(), "password_encoding");
+        registeredId = user.getId();
         return user.getPassword();
     }
 
@@ -55,11 +60,13 @@ class PasswordStorageIntegrationTest {
     void storesHashAndUsesIndividualSalt(String route, CapturedOutput output) throws Exception {
         String sentinel = "PRIVATE_PASSWORD_SENTINEL";
         String first = register(route, sentinel);
+        Long firstId = registeredId;
         assertThat(register(route, sentinel)).isNotEqualTo(first);
         register(route, "é".repeat(36));
         register(route, "x".repeat(72));
         register(route, first);
-        mvc.perform(get("/users/" + route + "/page")).andExpect(status().isOk())
+        mvc.perform(get("/users/" + route + "/page")
+                .header("Authorization", "Bearer " + jwt.issue(firstId).token())).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(first))));
         assertThat(output.getAll()).doesNotContain(sentinel, first);
     }
