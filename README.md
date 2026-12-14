@@ -22,6 +22,29 @@ This project is an API for a simple banking correspondent, handling the registra
 
 📋 *OpenSpec with Antigravity & Codex*: The project utilizes the **OpenSpec** framework for spec-driven development, proposal planning, and requirements traceability, integrated into AI-assisted workflows using **Antigravity** and **Codex**.
 
+## Tech Stack
+
+| Technology | Version | Role |
+|---|---|---|
+| Java | 17 | Application runtime |
+| Maven | Unpinned | Build and test automation |
+| Spring Boot | 3.5.16 | Application configuration and startup |
+| Spring Web MVC | Boot-managed | REST endpoints |
+| Spring Security | Boot-managed | Request security and BCrypt password hashing |
+| Spring Validation | Boot-managed | Request validation |
+| Spring Data JPA | Boot-managed | Entity mapping and repositories |
+| PostgreSQL | `latest` in Compose | Stores users, wallets and transactions |
+| Flyway | Boot-managed | Database schema migrations |
+| AWS Secrets Manager | AWS SDK for Java 2.20.140 | Supplies database credentials at startup |
+| Ministack | `latest` in Compose | Emulates AWS Secrets Manager locally |
+| Docker | Unpinned | Runs containers |
+| Docker Compose | Unpinned | Starts and connects local services |
+| springdoc-openapi | 2.8.17 | Generates the OpenAPI specification and serves Swagger UI |
+| Lombok | Boot-managed | Generates Java boilerplate at compile time |
+| Spring Boot Test and H2 | Boot-managed | Test infrastructure and in-memory database |
+
+Boot-managed versions come from the Spring Boot parent in [pom.xml](pom.xml). For local development, the database secret must exist in Ministack before the API starts. See the [initialization script](aws/init-aws.sh).
+
 ## Spec-Driven Development (OpenSpec)
 
 This project adopts the [OpenSpec](openspec/) framework for requirements management, technical design proposals, and change tracking in collaboration with **Antigravity** and **Codex**:
