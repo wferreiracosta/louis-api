@@ -27,10 +27,12 @@ This project is an API for a simple banking correspondent, handling the registra
 | Technology | Version | Role |
 |---|---|---|
 | Java | 17 | Application runtime |
-| Maven | Unpinned | Build and test automation |
+| Maven | 3.9 in Docker | Build and test automation |
 | Spring Boot | 3.5.16 | Application configuration and startup |
 | Spring Web MVC | Boot-managed | REST endpoints |
 | Spring Security | Boot-managed | Request security and BCrypt password hashing |
+| Spring Security OAuth2 Resource Server | Boot-managed | Validates HS256-signed JWTs on protected routes |
+| Spring Boot Actuator | Boot-managed | Reports application and database health at `/actuator/health` |
 | Spring Validation | Boot-managed | Request validation |
 | Spring Data JPA | Boot-managed | Entity mapping and repositories |
 | PostgreSQL | `latest` in Compose | Stores users, wallets and transactions |
