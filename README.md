@@ -36,29 +36,14 @@ This project adopts the [OpenSpec](openspec/) framework for requirements managem
     git clone https://github.com/wferreiracosta/louis-api.git
     ```
 
-2. **Build and Run with Docker**:
+2. **Start the local stack** from the repository directory:
     ```bash
-    docker-compose up --build
+    cd louis-api
+    docker compose up --build
     ```
 
-3. **Initialize AWS resources in the Ministack container**:
+    Compose starts PostgreSQL and Ministack, creates separate database secrets for host and container connections, then starts the API. The local signing key is generated on each API startup unless you supply `JWT_SECRET`. Set it to a Base64 encoding of at least 32 random bytes to keep tokens valid across restarts.
 
-    Enter the running Ministack container:
-    ```bash
-    docker exec -it louis-api-ministack sh
-    ```
+3. **Open [Swagger UI](http://localhost:8080/swagger-ui/index.html)** once the API starts. To run the API from your IDE instead, start only the dependencies with `docker compose up -d postgres ministack` and wait for both services to become healthy.
 
-    Then run the initialization script:
-    ```bash
-    sh /etc/ministack/init/ready.d/init-aws.sh
-    ```
-
-    Or run it directly in a single command:
-    ```bash
-    docker exec -it louis-api-ministack sh /etc/ministack/init/ready.d/init-aws.sh
-    ```
-
-4. **Access the API**:
-   ```
-   http://localhost:8080/swagger-ui/index.html
-   ```
+4. **Stop the stack** with `docker compose down`. The PostgreSQL volume persists.

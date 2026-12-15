@@ -1,39 +1,61 @@
-version: '3'
-
 volumes:
   data:
 
 services:
-
   postgres:
-    container_name: louis-api-postgres
     image: postgres
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
       POSTGRES_DB: louisdb
     ports:
-      - 5432:5432
+      - "127.0.0.1:5432:5432"
     volumes:
       - data:/var/lib/postgresql
-    networks:
-      - global-default
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "louisdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   ministack:
-    container_name: louis-api-ministack
     image: ministackorg/ministack
-    networks:
-      - global-default
     ports:
-      - '9090:4566'
+      - "127.0.0.1:9090:4566"
     volumes:
-      - ./aws/init-aws.sh:/etc/ministack/init/ready.d/init-aws.sh
+      - ./aws/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
     environment:
-      - SERVICES=s3,sqs,secretsmanager
-      - DOCKER_HOST=unix:///var/run/docker.sock
-      - AWS_ACCESS_KEY_ID=access_key_id
-      - AWS_SECRET_ACCESS_KEY=secret_access_key
+      SERVICES: s3,sqs,secretsmanager
+      AWS_ACCESS_KEY_ID: access_key_id
+      AWS_SECRET_ACCESS_KEY: secret_access_key
+    healthcheck:
+      test: ["CMD", "awslocal", "--region=us-east-1", "secretsmanager", "describe-secret", "--secret-id", "secret-rds-postgres-louis-use1-lcl-compose"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
-networks:
-  global-default:
-    external: true
+  louis-api:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: lcl
+      AWS_REGION: us-east-1
+      AWS_URL: http://ministack:4566
+      AWS_ACCESS_KEYID: access_key_id
+      AWS_SECRET_ACCESS_KEYID: secret_access_key
+      AWS_SECRETS_MANAGER_NAME: secret-rds-postgres-louis-use1-lcl-compose
+      JWT_SECRET: ${JWT_SECRET:-}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -z "$$JWT_SECRET" ]; then
+          export JWT_SECRET="$$(head -c 32 /dev/urandom | base64)"
+        fi
+        exec java -jar app.jar
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ministack:
+        condition: service_healthy
