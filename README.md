@@ -22,6 +22,31 @@ This project is an API for a simple banking correspondent, handling the registra
 
 📋 *OpenSpec with Antigravity & Codex*: The project utilizes the **OpenSpec** framework for spec-driven development, proposal planning, and requirements traceability, integrated into AI-assisted workflows using **Antigravity** and **Codex**.
 
+## Tech Stack
+
+| Technology | Version | Role |
+|---|---|---|
+| Java | 17 | Application runtime |
+| Maven | 3.9 in Docker | Build and test automation |
+| Spring Boot | 3.5.16 | Application configuration and startup |
+| Spring Web MVC | Boot-managed | REST endpoints |
+| Spring Security | Boot-managed | Request security and BCrypt password hashing |
+| Spring Security OAuth2 Resource Server | Boot-managed | Validates HS256-signed JWTs on protected routes |
+| Spring Boot Actuator | Boot-managed | Reports application and database health at `/actuator/health` |
+| Spring Validation | Boot-managed | Request validation |
+| Spring Data JPA | Boot-managed | Entity mapping and repositories |
+| PostgreSQL | `latest` in Compose | Stores users, wallets and transactions |
+| Flyway | Boot-managed | Database schema migrations |
+| AWS Secrets Manager | AWS SDK for Java 2.20.140 | Supplies database credentials at startup |
+| Ministack | `latest` in Compose | Emulates AWS Secrets Manager locally |
+| Docker | Unpinned | Runs containers |
+| Docker Compose | Unpinned | Starts and connects local services |
+| springdoc-openapi | 2.8.17 | Generates the OpenAPI specification and serves Swagger UI |
+| Lombok | Boot-managed | Generates Java boilerplate at compile time |
+| Spring Boot Test and H2 | Boot-managed | Test infrastructure and in-memory database |
+
+Boot-managed versions come from the Spring Boot parent in [pom.xml](pom.xml). For local development, the database secret must exist in Ministack before the API starts. See the [initialization script](aws/init-aws.sh).
+
 ## Spec-Driven Development (OpenSpec)
 
 This project adopts the [OpenSpec](openspec/) framework for requirements management, technical design proposals, and change tracking in collaboration with **Antigravity** and **Codex**:
@@ -66,29 +91,14 @@ Export the values in your shell or load them through your IDE before starting th
     git clone https://github.com/wferreiracosta/louis-api.git
     ```
 
-2. **Build and Run with Docker**:
+2. **Start the local stack** from the repository directory:
     ```bash
-    docker-compose up --build
+    cd louis-api
+    docker compose up --build
     ```
 
-3. **Initialize AWS resources in the Ministack container**:
+    Compose starts PostgreSQL and Ministack, creates separate database secrets for host and container connections, then starts the API. The local signing key is generated on each API startup unless you supply `JWT_SECRET`. Set it to a Base64 encoding of at least 32 random bytes to keep tokens valid across restarts.
 
-    Enter the running Ministack container:
-    ```bash
-    docker exec -it louis-api-ministack sh
-    ```
+3. **Open [Swagger UI](http://localhost:8080/swagger-ui/index.html)** once the API starts. To run the API from your IDE instead, start only the dependencies with `docker compose up -d postgres ministack` and wait for both services to become healthy.
 
-    Then run the initialization script:
-    ```bash
-    sh /etc/ministack/init/ready.d/init-aws.sh
-    ```
-
-    Or run it directly in a single command:
-    ```bash
-    docker exec -it louis-api-ministack sh /etc/ministack/init/ready.d/init-aws.sh
-    ```
-
-4. **Access the API**:
-   ```
-   http://localhost:8080/swagger-ui/index.html
-   ```
+4. **Stop the stack** with `docker compose down`. The PostgreSQL volume persists.
