@@ -276,6 +276,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlMerchantsPage)
+                .header("Authorization", bearer(marcos.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -309,6 +310,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlMerchants.concat("/" + entitySaved.getId()))
+                .header("Authorization", bearer(entitySaved.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -333,6 +335,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlMerchants.concat("/" + id))
+                .header("Authorization", bearer(id))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
