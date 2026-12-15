@@ -84,6 +84,13 @@ public class UserServiceImpl implements UserService {
         return repository.findByType(type, pageRequest);
     }
 
+    @Override
+    public Page<UserEntity> findOwnPage(Long id, Integer page, Integer linesPerPage,
+                                        String orderBy, String direction, UserType type) {
+        var request = PageRequest.of(page, linesPerPage, Sort.Direction.valueOf(direction), orderBy);
+        return repository.findByIdAndType(id, type, request);
+    }
+
     public UserEntity findByTypeAndId(final Long id, final UserType userType) {
         return repository.findByIdAndType(id, userType).orElseThrow(
                 () -> new ObjectNotFoundException(format("No user found with the Id: %s", id))

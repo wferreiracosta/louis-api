@@ -276,6 +276,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlCommonPage)
+                .header("Authorization", bearer(pedro.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -294,6 +295,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlCommon.concat("/" + id))
+                .header("Authorization", bearer(id))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -325,6 +327,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlCommon.concat("/" + entitySaved.getId()))
+                .header("Authorization", bearer(entitySaved.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 

@@ -14,6 +14,8 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
 
     Optional<UserEntity> findByEmail(String email);
 
+    Page<UserEntity> findByIdAndType(Long id, UserType type, Pageable pageable);
+
     Page<UserEntity> findByType(UserType type, Pageable pageable);
 
     Optional<UserEntity> findByIdAndType(Long id, UserType type);
