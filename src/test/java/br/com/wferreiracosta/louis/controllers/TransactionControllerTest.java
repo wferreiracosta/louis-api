@@ -55,6 +55,7 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(parameter));
@@ -89,6 +90,7 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(parameter));
@@ -139,6 +141,7 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(parameter));
@@ -189,6 +192,7 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(parameter));
@@ -237,6 +241,7 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(parameter));
@@ -285,6 +290,7 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(parameter));
