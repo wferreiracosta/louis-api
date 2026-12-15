@@ -1,3 +1,8 @@
+---
+name: conventional-commits
+description: Generate and validate Git commit messages following the project's Conventional Commits convention. Use when creating, formatting, reviewing, or validating a Git commit message.
+---
+
 # Conventional Commits
 
 ## Purpose
