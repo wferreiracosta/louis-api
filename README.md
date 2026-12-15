@@ -54,6 +54,36 @@ This project adopts the [OpenSpec](openspec/) framework for requirements managem
 - **Specifications**: Core requirements and capabilities are version-controlled in [`openspec/specs/`](openspec/specs/).
 - **Change Proposals**: Planning artifacts, delta specifications, and task breakdowns are managed under [`openspec/changes/`](openspec/changes/).
 
+## Environment Variables
+
+At startup, the API reads database credentials from AWS Secrets Manager. The defaults in [application.properties](src/main/resources/application.properties) target a developer machine running Ministack on port 9090. The names below match [AwsProperties](src/main/java/br/com/wferreiracosta/louis/configs/properties/AwsProperties.java).
+
+| Variable | Required override | Local default | Purpose |
+|---|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | Optional | `lcl` with the default Maven build | Selects the runtime profile (`lcl`, `qa` or `prd`). |
+| `AWS_REGION` | Optional | `us-east-1` | Binds to the region property. The Secrets Manager client currently uses a fixed `us-east-1` region. |
+| `AWS_SECRETS_MANAGER_NAME` | For a different secret | `secret-rds-postgres-louis-use1-lcl` | Identifies the database secret. |
+| `AWS_URL` | For containers or AWS | `http://localhost:9090` | Use `http://ministack:4566` inside the Compose network. Set an empty value for AWS. |
+| `AWS_ACCESS_KEYID` | Optional | `access_key_id` | Static access key ID for the custom endpoint. |
+| `AWS_SECRET_ACCESS_KEYID` | Optional | `access_key_id` | Static secret key for the custom endpoint. |
+
+The [client configuration](src/main/java/br/com/wferreiracosta/louis/configs/SecretsManagerConfig.java) uses a custom endpoint only when the URL and both static values are nonempty. For AWS, explicitly set `AWS_URL=` and supply the deployed secret name. The SDK then uses its default credential chain, including IAM roles, shared profiles and the standard SDK variables `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Changing the Spring profile alone keeps the local URL.
+
+With JWT authentication enabled, supply `JWT_SECRET` as a Base64-encoded key containing at least 32 random bytes. Generate a local key with `openssl rand -base64 32` and store it privately.
+
+### Local .env example for an API running on the host
+
+```env
+SPRING_PROFILES_ACTIVE=lcl
+AWS_REGION=us-east-1
+AWS_SECRETS_MANAGER_NAME=secret-rds-postgres-louis-use1-lcl
+AWS_URL=http://localhost:9090
+AWS_ACCESS_KEYID=access_key_id
+AWS_SECRET_ACCESS_KEYID=secret_access_key
+```
+
+Export the values in your shell or load them through your IDE before starting the JVM. Spring Boot does not automatically read `.env`. Git ignores `.env`. Keep real credentials and signing keys out of version control.
+
 ## Getting Started
 
 1. **Clone the Repository**:
