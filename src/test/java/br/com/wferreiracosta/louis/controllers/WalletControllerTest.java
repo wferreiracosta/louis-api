@@ -53,6 +53,7 @@ class WalletControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlWallet.concat("/" + walletSaved.getId()))
+                .header("Authorization", bearer(userSaved.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -87,6 +88,7 @@ class WalletControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlWallet.concat("/users/" + userSaved.getId()))
+                .header("Authorization", bearer(userSaved.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -105,6 +107,7 @@ class WalletControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlWallet.concat("/users/" + id))
+                .header("Authorization", bearer(id))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 

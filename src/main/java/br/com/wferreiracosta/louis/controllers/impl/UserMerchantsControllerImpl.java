@@ -31,12 +31,13 @@ public class UserMerchantsControllerImpl implements UserMerchantsController {
             @RequestParam(value = "orderBy", defaultValue = "name") final String orderBy,
             @RequestParam(value = "direction", defaultValue = "ASC") final String direction
     ) {
-        return service.findAllPageableByType(page, linesPerPage, orderBy, direction, MERCHANT)
+        return service.findOwnPage(CurrentUser.id(), page, linesPerPage, orderBy, direction, MERCHANT)
                 .map(UserResponseDTO::fromEntity);
     }
 
     @Override
     public UserResponseDTO findById(@Valid @PathVariable final Long id) {
+        CurrentUser.requireOwner(id);
         return UserResponseDTO.fromEntity(service.findByTypeAndId(id, MERCHANT));
     }
 
