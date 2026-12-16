@@ -159,14 +159,14 @@ class TransactionConcurrencyTest {
 
         assertEquals(0, errorCount.get(), "Nenhuma exceção deve ocorrer em transferências bidirecionais concorrentes");
 
-        // Verifica conservação de dinheiro: A+B deve ser igual ao total inicial (2000).
-        // H2 não replica o comportamento de lock do PostgreSQL em produção (trade-off documentado no design.md);
-        // a invariante verificável aqui é que nenhum dinheiro foi criado ou destruído.
+        assertEquals(threadCount, transactionRepository.count());
         final var walletAAfter = new TransactionTemplate(transactionManager).execute(
                 status -> walletRepository.findById(walletAId).get());
         final var walletBAfter = new TransactionTemplate(transactionManager).execute(
                 status -> walletRepository.findById(walletBId).get());
 
+        assertEquals(0, walletAAfter.getAmount().compareTo(new BigDecimal("1000")));
+        assertEquals(0, walletBAfter.getAmount().compareTo(new BigDecimal("1000")));
         final var totalBalance = walletAAfter.getAmount().add(walletBAfter.getAmount());
         assertEquals(0, totalBalance.compareTo(new BigDecimal("2000")),
                 "A soma dos saldos deve ser preservada: nenhum dinheiro deve ser criado ou destruído");

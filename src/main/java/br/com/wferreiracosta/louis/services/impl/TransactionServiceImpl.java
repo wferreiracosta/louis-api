@@ -35,18 +35,17 @@ public class TransactionServiceImpl implements TransactionService {
             throw new BusinessValidationException(payerField, "Self-transfer is not allowed");
         }
 
-        final var userPayer = userRepository.findById(parameter.payer());
+        // Loading a UserEntity here would cache its eager wallet before the lock.
+        final var userPayer = userRepository.findTypeById(parameter.payer());
         if (userPayer.isEmpty()) {
             throw new BusinessValidationException(payerField, format("User payer with id %s not exists", parameter.payer()));
         }
 
-        final var userPayee = userRepository.findById(parameter.payee());
-        if (userPayee.isEmpty()) {
+        if (!userRepository.existsById(parameter.payee())) {
             throw new BusinessValidationException(payeeField, format("User payee with id %s not exists", parameter.payee()));
         }
 
-        final var payer = userPayer.get();
-        if (payer.getType().equals(MERCHANT)) {
+        if (userPayer.get() == MERCHANT) {
             throw new BusinessValidationException(payerField, "Merchants users only receive transfers, they do not send money to anyone");
         }
 
