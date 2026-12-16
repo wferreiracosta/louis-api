@@ -3,6 +3,8 @@ package br.com.wferreiracosta.louis.services.impl;
 import br.com.wferreiracosta.louis.exceptions.ObjectNotFoundException;
 import br.com.wferreiracosta.louis.exceptions.BusinessValidationException;
 import br.com.wferreiracosta.louis.validation.PasswordLengthValidator;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import br.com.wferreiracosta.louis.exceptions.FieldMessage;
 import br.com.wferreiracosta.louis.exceptions.UserUniquenessValidationException;
@@ -45,10 +47,10 @@ public class UserServiceImpl implements UserService {
         }
         final var errors = new ArrayList<FieldMessage>();
         if (repository.findByDocument(parameter.document()).isPresent()) {
-            errors.add(new FieldMessage("document", "There is already a user registered with this document"));
+            errors.add(duplicate("document"));
         }
         if (repository.findByEmail(parameter.email()).isPresent()) {
-            errors.add(new FieldMessage("email", "There is already a user registered with this email"));
+            errors.add(duplicate("email"));
         }
         if (!errors.isEmpty()) {
             throw new UserUniquenessValidationException(errors);
@@ -69,7 +71,24 @@ public class UserServiceImpl implements UserService {
         wallet.setUser(user);
 
         user.setType(type);
-        return repository.save(user);
+        try {
+            // IDENTITY executes the insert here, even when another request won the race.
+            return repository.save(user);
+        } catch (DataIntegrityViolationException ex) {
+            if (ex.getCause() instanceof ConstraintViolationException violation
+                    && "23505".equals(violation.getSQLState())) {
+                String constraint = violation.getConstraintName();
+                if ("users_email_key".equals(constraint) || "users_document_key".equals(constraint)) {
+                    String field = "users_email_key".equals(constraint) ? "email" : "document";
+                    throw new UserUniquenessValidationException(java.util.List.of(duplicate(field)));
+                }
+            }
+            throw ex;
+        }
+    }
+
+    private static FieldMessage duplicate(String field) {
+        return new FieldMessage(field, "There is already a user registered with this " + field);
     }
 
     @Override

@@ -42,6 +42,26 @@ class TransactionControllerTest extends ControllerTestAnnotations {
     private TransactionRepository transactionRepository;
 
     @Test
+    void rejectInvalidAmountsAndParticipantsBeforeTransfer() throws Exception {
+        var token = bearer(1L);
+        for (var input : java.util.List.of(
+                new TransactionParameter(new BigDecimal("0.005"), 1L, 2L),
+                new TransactionParameter(BigDecimal.ONE, null, 2L),
+                new TransactionParameter(BigDecimal.ONE, 1L, null),
+                new TransactionParameter(BigDecimal.ONE, 0L, 2L),
+                new TransactionParameter(BigDecimal.ONE, 1L, -1L))) {
+            mvc.perform(MockMvcRequestBuilders.post(urlTransaction)
+                            .header("Authorization", token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(input)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors[0].fieldName").value(
+                            input.payer() == null || input.payer() == 0 ? "payer" :
+                                    input.payee() == null || input.payee() < 0 ? "payee" : "amount"));
+        }
+    }
+
+    @Test
     void transferWithErrorBecauseUserPayerNotExists() throws Exception {
         final var payee = UserEntity.builder()
                 .name("Marcos")

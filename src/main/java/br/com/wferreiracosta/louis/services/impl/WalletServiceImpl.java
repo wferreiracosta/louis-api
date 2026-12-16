@@ -33,7 +33,6 @@ public class WalletServiceImpl implements WalletService {
     @Override
     @Transactional
     public WalletEntity findByUserIdWithLock(final Long id) {
-        userService.findById(id);
         return repository.findByUserIdWithLock(id).orElseThrow(
                 () -> new ObjectNotFoundException(format("No wallet found with the User Id: %s", id))
         );

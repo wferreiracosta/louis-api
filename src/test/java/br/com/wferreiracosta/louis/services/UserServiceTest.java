@@ -5,7 +5,12 @@ import br.com.wferreiracosta.louis.models.parameters.UserParameter;
 import br.com.wferreiracosta.louis.repositories.UserRepository;
 import br.com.wferreiracosta.louis.services.impl.UserServiceImpl;
 import br.com.wferreiracosta.louis.utils.ServiceTestAnnotations;
+import br.com.wferreiracosta.louis.exceptions.UserUniquenessValidationException;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.domain.PageImpl;
@@ -27,6 +32,18 @@ class UserServiceTest extends ServiceTestAnnotations {
     private UserRepository repository;
 
     private UserService service;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"email", "document"})
+    void translateConcurrentDuplicateAfterSuccessfulPrechecks(String field) {
+        var violation = new ConstraintViolationException("duplicate",
+                new java.sql.SQLException("duplicate", "23505"), "users_" + field + "_key");
+        when(repository.save(any())).thenThrow(new DataIntegrityViolationException("insert", violation));
+        var input = new UserParameter("Wesley", "Silva", cnpj(), "wesley@mail.com", "123");
+        var error = org.junit.jupiter.api.Assertions.assertThrows(UserUniquenessValidationException.class,
+                () -> service.save(input, MERCHANT));
+        assertEquals(field, error.getErrors().get(0).fieldName());
+    }
 
 
     @BeforeEach
