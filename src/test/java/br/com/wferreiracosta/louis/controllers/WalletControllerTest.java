@@ -4,7 +4,6 @@ import br.com.wferreiracosta.louis.models.entities.UserEntity;
 import br.com.wferreiracosta.louis.models.entities.WalletEntity;
 import br.com.wferreiracosta.louis.repositories.UserRepository;
 import br.com.wferreiracosta.louis.utils.ControllerTestAnnotations;
-import com.google.gson.Gson;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -24,8 +23,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class WalletControllerTest extends ControllerTestAnnotations {
 
     private final String urlWallet = "/wallets";
-
-    private Gson gson;
 
     @Autowired
     private MockMvc mvc;
@@ -56,6 +53,7 @@ class WalletControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlWallet.concat("/" + walletSaved.getId()))
+                .header("Authorization", bearer(userSaved.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -90,6 +88,7 @@ class WalletControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlWallet.concat("/users/" + userSaved.getId()))
+                .header("Authorization", bearer(userSaved.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -108,6 +107,7 @@ class WalletControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlWallet.concat("/users/" + id))
+                .header("Authorization", bearer(id))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
