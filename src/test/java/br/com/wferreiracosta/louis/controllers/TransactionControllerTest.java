@@ -3,10 +3,10 @@ package br.com.wferreiracosta.louis.controllers;
 import br.com.wferreiracosta.louis.models.entities.UserEntity;
 import br.com.wferreiracosta.louis.models.entities.WalletEntity;
 import br.com.wferreiracosta.louis.models.parameters.TransactionParameter;
+import br.com.wferreiracosta.louis.repositories.TransactionRepository;
 import br.com.wferreiracosta.louis.repositories.UserRepository;
 import br.com.wferreiracosta.louis.utils.ControllerTestAnnotations;
-import com.google.gson.Gson;
-import org.junit.jupiter.api.BeforeEach;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -29,7 +29,8 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
     private final String urlTransaction = "/transaction";
 
-    private Gson gson;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Autowired
     private MockMvc mvc;
@@ -37,10 +38,8 @@ class TransactionControllerTest extends ControllerTestAnnotations {
     @Autowired
     private UserRepository repository;
 
-    @BeforeEach
-    void setUp() {
-        gson = new Gson();
-    }
+    @Autowired
+    private TransactionRepository transactionRepository;
 
     @Test
     void transferWithErrorBecauseUserPayerNotExists() throws Exception {
@@ -56,9 +55,10 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(parameter));
+                .content(objectMapper.writeValueAsString(parameter));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -90,9 +90,10 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(parameter));
+                .content(objectMapper.writeValueAsString(parameter));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -140,9 +141,10 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(parameter));
+                .content(objectMapper.writeValueAsString(parameter));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -190,9 +192,10 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(parameter));
+                .content(objectMapper.writeValueAsString(parameter));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -238,9 +241,10 @@ class TransactionControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(parameter));
+                .content(objectMapper.writeValueAsString(parameter));
 
         this.mvc.perform(request)
                 .andExpect(status().isCreated())
@@ -260,6 +264,45 @@ class TransactionControllerTest extends ControllerTestAnnotations {
         final var payeeResult = repository.findById(payeeSaved.getId()).get();
         final var payeeAmountExpected = walletPayee.getAmount().add(parameter.amount());
         assertEquals(0, payeeAmountExpected.compareTo(payeeResult.getWallet().getAmount()));
+    }
+
+    @Test
+    void transferWithErrorBecauseSelfTransferNotAllowed() throws Exception {
+        final var wallet = WalletEntity.builder()
+                .amount(new BigDecimal(10))
+                .createdDate(now())
+                .build();
+
+        final var user = UserEntity.builder()
+                .name("Marcos")
+                .surname("Silva")
+                .document(cpf())
+                .email(email())
+                .type(COMMON)
+                .wallet(wallet)
+                .build();
+        wallet.setUser(user);
+        final var userSaved = repository.save(user);
+
+        final var initialTransactionsCount = transactionRepository.count();
+
+        final var parameter = new TransactionParameter(new BigDecimal(5), userSaved.getId(), userSaved.getId());
+
+        final var request = MockMvcRequestBuilders
+                .post(urlTransaction)
+                .header("Authorization", bearer(parameter.payer()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(parameter));
+
+        this.mvc.perform(request)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(BAD_REQUEST.value()))
+                .andExpect(jsonPath("$.message").value("Errors"))
+                .andExpect(jsonPath("$.errors[0].fieldName").value("payer"))
+                .andExpect(jsonPath("$.errors[0].message").value("Self-transfer is not allowed"));
+
+        assertEquals(initialTransactionsCount, transactionRepository.count());
     }
 
 }

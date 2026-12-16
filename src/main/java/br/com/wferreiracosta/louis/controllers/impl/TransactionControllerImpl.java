@@ -19,6 +19,7 @@ public class TransactionControllerImpl implements TransactionController {
 
     @Override
     public TransactionDTO transfer(@Valid @RequestBody final TransactionParameter parameter) {
+        CurrentUser.requireOwner(parameter.payer());
         return service.transfer(parameter);
     }
 

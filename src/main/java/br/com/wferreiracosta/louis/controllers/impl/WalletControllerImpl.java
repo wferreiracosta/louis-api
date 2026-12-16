@@ -18,11 +18,14 @@ public class WalletControllerImpl implements WalletController {
 
     @Override
     public WalletResponseDTO findById(@Valid @PathVariable final Long id) {
-        return WalletResponseDTO.fromEntity(service.findById(id));
+        var wallet = service.findById(id);
+        CurrentUser.requireOwner(wallet.getUser().getId());
+        return WalletResponseDTO.fromEntity(wallet);
     }
 
     @Override
     public WalletResponseDTO findByUserId(@Valid @PathVariable final Long id) {
+        CurrentUser.requireOwner(id);
         return WalletResponseDTO.fromEntity(service.findByUserId(id));
     }
 

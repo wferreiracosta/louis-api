@@ -17,6 +17,9 @@ public interface UserService {
             UserType type
     );
 
+    Page<UserEntity> findOwnPage(Long id, Integer page, Integer linesPerPage,
+                                 String orderBy, String direction, UserType type);
+
     UserEntity findByTypeAndId(Long id, UserType userType);
 
     UserEntity findById(Long id);

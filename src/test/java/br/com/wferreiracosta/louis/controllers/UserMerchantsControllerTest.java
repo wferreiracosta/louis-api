@@ -5,7 +5,7 @@ import br.com.wferreiracosta.louis.models.entities.WalletEntity;
 import br.com.wferreiracosta.louis.models.parameters.UserParameter;
 import br.com.wferreiracosta.louis.repositories.UserRepository;
 import br.com.wferreiracosta.louis.utils.ControllerTestAnnotations;
-import com.google.gson.Gson;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -32,7 +32,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
     private final String urlMerchantsPage = "/users/merchants/page";
 
     @Autowired
-    private Gson gson;
+    private ObjectMapper objectMapper;
 
     @Autowired
     private MockMvc mvc;
@@ -54,7 +54,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
                 .post(urlMerchants)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isCreated())
@@ -65,7 +65,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
                 .andExpect(jsonPath("$.type").value(MERCHANT.name()))
                 .andExpect(jsonPath("$.email").value(user.email()))
                 .andExpect(jsonPath("$.wallet.id").isNotEmpty())
-                .andExpect(jsonPath("$.wallet.amount").isNotEmpty())
+                .andExpect(jsonPath("$.wallet.amount").value(0))
                 .andExpect(jsonPath("$.wallet.createdDate").isNotEmpty())
                 .andExpect(jsonPath("$.wallet.updateDate").isNotEmpty());
     }
@@ -84,7 +84,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
                 .post(urlMerchants)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -108,7 +108,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
                 .post(urlMerchants)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -132,7 +132,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
                 .post(urlMerchants)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -156,7 +156,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
                 .post(urlMerchants)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -180,7 +180,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
                 .post(urlMerchants)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -212,11 +212,11 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
                 .post(urlMerchants)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(BAD_REQUEST.value()))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.status").value(422))
                 .andExpect(jsonPath("$.message").value("Errors"))
                 .andExpect(jsonPath("$.errors[0].fieldName").value("document"))
                 .andExpect(jsonPath("$.errors[0].message").value("There is already a user registered with this document"));
@@ -244,11 +244,11 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
                 .post(urlMerchants)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(BAD_REQUEST.value()))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.status").value(422))
                 .andExpect(jsonPath("$.message").value("Errors"))
                 .andExpect(jsonPath("$.errors[0].fieldName").value("email"))
                 .andExpect(jsonPath("$.errors[0].message").value("There is already a user registered with this email"));
@@ -276,6 +276,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlMerchantsPage)
+                .header("Authorization", bearer(marcos.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -309,6 +310,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlMerchants.concat("/" + entitySaved.getId()))
+                .header("Authorization", bearer(entitySaved.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -333,6 +335,7 @@ class UserMerchantsControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlMerchants.concat("/" + id))
+                .header("Authorization", bearer(id))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 

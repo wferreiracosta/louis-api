@@ -30,12 +30,13 @@ public class UserCommonControllerImpl implements UserCommonController {
             @RequestParam(value = "orderBy", defaultValue = "name") final String orderBy,
             @RequestParam(value = "direction", defaultValue = "ASC") final String direction
     ) {
-        return service.findAllPageableByType(page, linesPerPage, orderBy, direction, COMMON)
+        return service.findOwnPage(CurrentUser.id(), page, linesPerPage, orderBy, direction, COMMON)
                 .map(UserResponseDTO::fromEntity);
     }
 
     @Override
     public UserResponseDTO findById(@PathVariable Long id) {
+        CurrentUser.requireOwner(id);
         return UserResponseDTO.fromEntity(service.findByTypeAndId(id, COMMON));
     }
 

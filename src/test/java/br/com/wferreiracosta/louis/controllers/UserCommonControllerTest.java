@@ -5,8 +5,7 @@ import br.com.wferreiracosta.louis.models.entities.WalletEntity;
 import br.com.wferreiracosta.louis.models.parameters.UserParameter;
 import br.com.wferreiracosta.louis.repositories.UserRepository;
 import br.com.wferreiracosta.louis.utils.ControllerTestAnnotations;
-import com.google.gson.Gson;
-import org.junit.jupiter.api.BeforeEach;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -32,18 +31,14 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
     private final String urlCommon = "/users/common";
     private final String urlCommonPage = "/users/common/page";
 
-    private Gson gson;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @Autowired
     private MockMvc mvc;
 
     @Autowired
     private UserRepository repository;
-
-    @BeforeEach
-    void setUp() {
-        gson = new Gson();
-    }
 
     @Test
     void testingSaveUserCommonWithSucess() throws Exception {
@@ -59,7 +54,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
                 .post(urlCommon)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isCreated())
@@ -70,7 +65,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
                 .andExpect(jsonPath("$.type").value(COMMON.name()))
                 .andExpect(jsonPath("$.email").value(user.email()))
                 .andExpect(jsonPath("$.wallet.id").isNotEmpty())
-                .andExpect(jsonPath("$.wallet.amount").isNotEmpty())
+                .andExpect(jsonPath("$.wallet.amount").value(0))
                 .andExpect(jsonPath("$.wallet.createdDate").isNotEmpty())
                 .andExpect(jsonPath("$.wallet.updateDate").isNotEmpty());
     }
@@ -89,7 +84,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
                 .post(urlCommon)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -113,7 +108,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
                 .post(urlCommon)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -137,7 +132,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
                 .post(urlCommon)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -161,7 +156,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
                 .post(urlCommon)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -185,7 +180,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
                 .post(urlCommon)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
                 .andExpect(status().isBadRequest())
@@ -217,11 +212,11 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
                 .post(urlCommon)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(BAD_REQUEST.value()))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.status").value(422))
                 .andExpect(jsonPath("$.message").value("Errors"))
                 .andExpect(jsonPath("$.errors[0].fieldName").value("document"))
                 .andExpect(jsonPath("$.errors[0].message").value("There is already a user registered with this document"));
@@ -249,11 +244,11 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
                 .post(urlCommon)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
-                .content(gson.toJson(user));
+                .content(objectMapper.writeValueAsString(user));
 
         this.mvc.perform(request)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.status").value(BAD_REQUEST.value()))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.status").value(422))
                 .andExpect(jsonPath("$.message").value("Errors"))
                 .andExpect(jsonPath("$.errors[0].fieldName").value("email"))
                 .andExpect(jsonPath("$.errors[0].message").value("There is already a user registered with this email"));
@@ -281,6 +276,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlCommonPage)
+                .header("Authorization", bearer(pedro.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -299,6 +295,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlCommon.concat("/" + id))
+                .header("Authorization", bearer(id))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 
@@ -330,6 +327,7 @@ class UserCommonControllerTest extends ControllerTestAnnotations {
 
         final var request = MockMvcRequestBuilders
                 .get(urlCommon.concat("/" + entitySaved.getId()))
+                .header("Authorization", bearer(entitySaved.getId()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON);
 

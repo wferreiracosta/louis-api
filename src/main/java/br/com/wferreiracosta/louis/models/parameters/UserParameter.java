@@ -1,10 +1,9 @@
 package br.com.wferreiracosta.louis.models.parameters;
 
-import br.com.wferreiracosta.louis.annotations.UserValidator;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import br.com.wferreiracosta.louis.validation.PasswordLength;
 
-@UserValidator
 public record UserParameter(
 
         @Schema(description = "Username", example = "Pedro")
@@ -25,6 +24,11 @@ public record UserParameter(
 
         @Schema(description = "User password", example = "123")
         @NotBlank(message = "Filling in your password is mandatory")
+        @PasswordLength
         String password
 ) {
+    @Override
+    public String toString() {
+        return "UserParameter[credentials redacted]";
+    }
 }
