@@ -84,6 +84,24 @@ AWS_SECRET_ACCESS_KEYID=secret_access_key
 
 Export the values in your shell or load them through your IDE before starting the JVM. Spring Boot does not automatically read `.env`. Git ignores `.env`. Keep real credentials and signing keys out of version control.
 
+## Upgrading an existing database from main
+
+Fresh databases use Flyway V1–V3 automatically. For a non-empty database without Flyway history,
+Flyway records baseline 3 and skips those scripts. Before starting the new API:
+
+1. Stop all writers and take a restorable backup. Compare the existing schema with
+   [V1–V3](src/main/resources/db/migration). Resolve differences before baselining.
+2. If missing, add the nullable credential marker with
+   `ALTER TABLE users ADD COLUMN IF NOT EXISTS password_encoding VARCHAR(16);`.
+   Confirm that unmarked credentials are legacy plaintext. Never rehash existing hashes.
+3. Run `br.com.wferreiracosta.migration.PasswordMigrationMain` on the application classpath
+   with the target environment's database configuration. Run `--check` first, resolve any
+   invalid records, then run `--migrate` and repeat `--check`. Require successful exits and
+   zero pending credentials before enabling login.
+4. Start the new API and verify readiness and login before restoring traffic.
+   The old API cannot authenticate converted passwords. Restore the backup if rolling back
+   before traffic resumes.
+
 ## Getting Started
 
 1. **Clone the Repository**:
