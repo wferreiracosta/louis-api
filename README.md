@@ -102,3 +102,25 @@ Export the values in your shell or load them through your IDE before starting th
 3. **Open [Swagger UI](http://localhost:8080/swagger-ui/index.html)** once the API starts. To run the API from your IDE instead, start only the dependencies with `docker compose up -d postgres ministack` and wait for both services to become healthy.
 
 4. **Stop the stack** with `docker compose down`. The PostgreSQL volume persists.
+
+## Authenticate a request
+
+With the stack running, register a user through `POST /users/common` or `POST /users/merchants` in Swagger UI. Send the registered email and password to `POST /auth/login`.
+
+```http
+POST /auth/login HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+
+{"email":"user@example.com","password":"<your password>"}
+```
+
+The response contains `token` and `expiresIn` (3600 seconds). Replace both placeholders below with the wallet ID from registration and the token from login.
+
+```http
+GET /wallets/<wallet-id> HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer <token>
+```
+
+If the token expires, log in again. A missing or invalid token returns `401 Unauthorized`. Requesting another user's wallet with a valid token returns `403 Forbidden`.
