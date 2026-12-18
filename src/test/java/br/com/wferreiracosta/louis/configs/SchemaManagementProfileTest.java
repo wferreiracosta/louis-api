@@ -109,10 +109,21 @@ class SchemaManagementProfileTest {
             for (String profile : new String[]{"lcl", "qa", "prd"}) {
                 try (ConfigurableApplicationContext context = new SpringApplicationBuilder(EmptyConfig.class)
                         .web(WebApplicationType.NONE)
-                        .properties("spring.profiles.active=" + profile)
+                        .properties("spring.profiles.active=" + profile, "JWT_SECRET=profile-sentinel",
+                                "AWS_REGION=eu-west-1", "AWS_SECRETS_MANAGER_NAME=remote")
                         .run()) {
                     ConfigurableEnvironment env = context.getEnvironment();
                     assertThat(env.getActiveProfiles()).contains(profile);
+                    assertThat(env.getProperty("JWT_SECRET")).isEqualTo("profile-sentinel");
+                    if ("lcl".equals(profile)) {
+                        assertThat(env.getProperty("aws.url")).isEqualTo("http://localhost:9090");
+                    } else {
+                        assertThat(env.getProperty("aws.url")).isNull();
+                        assertThat(env.getProperty("aws.access-key-id")).isNull();
+                        assertThat(env.getProperty("aws.secret-access-key-id")).isNull();
+                        assertThat(env.getProperty("aws.region")).isEqualTo("eu-west-1");
+                        assertThat(env.getProperty("aws.secrets-manager-name")).isEqualTo("remote");
+                    }
                     assertThat(env.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
                     assertThat(env.getProperty("spring.flyway.enabled")).isEqualTo("true");
                 }
