@@ -12,6 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.JsonTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.mock.env.MockEnvironment;
+import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
 import org.springframework.test.context.ActiveProfiles;
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClientBuilder;
@@ -74,7 +77,45 @@ class SecretsManagerConfigTest {
 
     private void assertConfigurationFailure(String json) {
         assertThatThrownBy(() -> load(json)).isInstanceOf(ConfigurationException.class)
-                .hasMessage("An error occurred when obtaining information from the secrets manager test-secret");
+                .hasMessage("Failed to obtain database secret");
+    }
+
+    private MockEnvironment environment(String profile) {
+        var env = new MockEnvironment();
+        env.setActiveProfiles(profile);
+        return env;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"prd", "qa"})
+    void remoteUsesConfiguredRegionAndSanitizesDenial(String profile, CapturedOutput output) {
+        var client = mock(SecretsManagerClient.class);
+        var builder = mock(SecretsManagerClientBuilder.class, RETURNS_SELF);
+        when(builder.build()).thenReturn(client);
+        when(client.getSecretValue(any(GetSecretValueRequest.class)))
+                .thenThrow(new RuntimeException("Access denied SENSITIVE_SENTINEL"));
+        var properties = new AwsProperties("eu-west-1", "remote", null, null, null);
+        try (var factory = mockStatic(SecretsManagerClient.class)) {
+            factory.when(SecretsManagerClient::builder).thenReturn(builder);
+            assertThatThrownBy(new SecretsManagerConfig(properties, environment(profile), objectMapper)::secretsManager)
+                    .isInstanceOf(ConfigurationException.class).hasNoCause()
+                    .hasMessage("Failed to obtain database secret");
+            verify(builder).region(Region.EU_WEST_1);
+            verify(builder).credentialsProvider(any(DefaultCredentialsProvider.class));
+            verify(builder, never()).endpointOverride(any());
+            verify(client).getSecretValue(GetSecretValueRequest.builder().secretId("remote").build());
+            assertThat(output.getAll()).doesNotContain("SENSITIVE_SENTINEL");
+        }
+    }
+
+    @Test
+    void missingRemoteSettingsFailBeforeClientCreation() {
+        for (var properties : new AwsProperties[]{
+                new AwsProperties(null, "remote", null, null, null),
+                new AwsProperties("eu-west-1", " ", null, null, null)}) {
+            assertThatThrownBy(new SecretsManagerConfig(properties, environment("prd"), objectMapper)::secretsManager)
+                    .hasMessage("AWS_REGION and AWS_SECRETS_MANAGER_NAME are required");
+        }
     }
 
     private SecretsManagerProperties load(String json) {
@@ -89,8 +130,9 @@ class SecretsManagerConfigTest {
         try (final var factory = mockStatic(SecretsManagerClient.class)) {
             factory.when(SecretsManagerClient::builder).thenReturn(builder);
             try {
-                return new SecretsManagerConfig(properties, objectMapper).secretsManager();
+                return new SecretsManagerConfig(properties, environment("lcl"), objectMapper).secretsManager();
             } finally {
+                verify(builder).endpointOverride(java.net.URI.create(properties.url()));
                 verify(client).getSecretValue(GetSecretValueRequest.builder().secretId("test-secret").build());
                 verify(client).close();
             }

@@ -1,0 +1,13 @@
+services:
+  api:
+    image: ${LOUIS_IMAGE:?Set image tag or digest}
+    environment:
+      SPRING_PROFILES_ACTIVE: prd
+      AWS_REGION: ${AWS_REGION:?Set deployment region}
+      AWS_SECRETS_MANAGER_NAME: ${AWS_SECRETS_MANAGER_NAME:?Set database secret name}
+      JWT_SECRET: ${JWT_SECRET:?Inject signing key}
+      SPRING_APPLICATION_JSON: '{"spring.datasource.hikari.data-source-properties":{"sslmode":"verify-full","sslrootcert":"/run/certs/root.crt"}}'
+    volumes:
+      - "${PG_CA_FILE:?Set absolute CA bundle path}:/run/certs/root.crt:ro"
+    ports:
+      - "127.0.0.1:8080:8080"

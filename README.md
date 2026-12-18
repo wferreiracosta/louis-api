@@ -56,18 +56,18 @@ This project adopts the [OpenSpec](openspec/) framework for requirements managem
 
 ## Environment Variables
 
-At startup, the API reads database credentials from AWS Secrets Manager. The defaults in [application.properties](src/main/resources/application.properties) target a developer machine running Ministack on port 9090. The names below match [AwsProperties](src/main/java/br/com/wferreiracosta/louis/configs/properties/AwsProperties.java).
+At startup, the API reads database credentials from AWS Secrets Manager. The defaults in [application-lcl.properties](src/main/resources/application-lcl.properties) target a developer machine running Ministack on port 9090. The names below match [AwsProperties](src/main/java/br/com/wferreiracosta/louis/configs/properties/AwsProperties.java).
 
 | Variable | Required override | Local default | Purpose |
 |---|---|---|---|
 | `SPRING_PROFILES_ACTIVE` | Optional | `lcl` with the default Maven build | Selects the runtime profile (`lcl`, `qa` or `prd`). |
-| `AWS_REGION` | Optional | `us-east-1` | Binds to the region property. The Secrets Manager client currently uses a fixed `us-east-1` region. |
-| `AWS_SECRETS_MANAGER_NAME` | For a different secret | `secret-rds-postgres-louis-use1-lcl` | Identifies the database secret. |
-| `AWS_URL` | For containers or AWS | `http://localhost:9090` | Use `http://ministack:4566` inside the Compose network. Set an empty value for AWS. |
+| `AWS_REGION` | Required in qa and prd | `us-east-1` | Selects the Secrets Manager region. |
+| `AWS_SECRETS_MANAGER_NAME` | Required in qa and prd | `secret-rds-postgres-louis-use1-lcl` | Identifies the database secret. |
+| `AWS_URL` | Local containers only | `http://localhost:9090` | Use `http://ministack:4566` inside the Compose network. |
 | `AWS_ACCESS_KEYID` | Optional | `access_key_id` | Static access key ID for the custom endpoint. |
 | `AWS_SECRET_ACCESS_KEYID` | Optional | `access_key_id` | Static secret key for the custom endpoint. |
 
-The [client configuration](src/main/java/br/com/wferreiracosta/louis/configs/SecretsManagerConfig.java) uses a custom endpoint only when the URL and both static values are nonempty. For AWS, explicitly set `AWS_URL=` and supply the deployed secret name. The SDK then uses its default credential chain, including IAM roles, shared profiles and the standard SDK variables `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. Changing the Spring profile alone keeps the local URL.
+Only the standalone `lcl` profile uses the simulator and static keys. Remote profiles use the AWS SDK default credential chain.
 
 With JWT authentication enabled, supply `JWT_SECRET` as a Base64-encoded key containing at least 32 random bytes. Generate a local key with `openssl rand -base64 32` and store it privately.
 
@@ -84,10 +84,22 @@ AWS_SECRET_ACCESS_KEYID=secret_access_key
 
 Export the values in your shell or load them through your IDE before starting the JVM. Spring Boot does not automatically read `.env`. Git ignores `.env`. Keep real credentials and signing keys out of version control.
 
+## Production and staging
+
+Use [compose.prd.yaml](compose.prd.yaml) independently on a host where the container can access the workload IAM role. Set LOUIS_IMAGE to the approved image digest, export AWS_REGION and AWS_SECRETS_MANAGER_NAME, and inject JWT_SECRET through the deployment secret store. Use separate resources per environment. Omit static AWS keys, shared profiles and endpoint overrides. Grant the role secretsmanager:GetSecretValue on the intended secret and KMS decrypt if required.
+
+Set PG_CA_FILE to the absolute path of the trusted PostgreSQL CA bundle, readable by the container user. The template mounts it read-only and passes sslrootcert and sslmode=verify-full through Hikari. Use the DNS name on the certificate. Test rejection of an untrusted CA and mismatched hostname before release.
+
+    docker compose -f compose.prd.yaml config --quiet
+    docker compose -f compose.prd.yaml up -d
+    curl --fail http://127.0.0.1:8080/actuator/health/readiness
+
+Keep rendered configuration private. Verify prd at startup, the regional GetSecretValue caller in CloudTrail and no outbound connections to loopback. SQL output, Swagger UI and OpenAPI are disabled in prd. In isolated staging, repeat with JWT_SECRET unset and with a nonexistent secret. Require failure without sensitive output. Record the image digest, exit codes and sanitized results before promotion.
+
 ## Upgrading an existing database from main
 
 Fresh databases use Flyway V1–V3 automatically. For a non-empty database without Flyway history,
-Flyway records baseline 3 and skips those scripts. Before starting the new API:
+prd refuses automatic baseline. Before starting the new API:
 
 1. Stop all writers and take a restorable backup. Compare the existing schema with
    [V1–V3](src/main/resources/db/migration). Resolve differences before baselining.
@@ -98,7 +110,8 @@ Flyway records baseline 3 and skips those scripts. Before starting the new API:
    with the target environment's database configuration. Run `--check` first, resolve any
    invalid records, then run `--migrate` and repeat `--check`. Require successful exits and
    zero pending credentials before enabling login.
-4. Start the new API and verify readiness and login before restoring traffic.
+4. For an existing schema without history in prd, configure the Flyway CLI for the verified target schema with TLS and externally injected credentials. Confirm the version represented by the schema against the migrations. Run `flyway -baselineVersion="$VERIFIED_VERSION" baseline` only after approval, then inspect `flyway info` and verify the history row. Never assume version 3 or baseline an empty database.
+5. Start the new API and verify readiness and login before restoring traffic.
    The old API cannot authenticate converted passwords. Restore the backup if rolling back
    before traffic resumes.
 

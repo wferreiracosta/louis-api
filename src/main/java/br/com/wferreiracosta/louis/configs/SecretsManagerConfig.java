@@ -10,6 +10,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
+import org.springframework.util.StringUtils;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.secretsmanager.SecretsManagerClient;
@@ -18,7 +20,6 @@ import software.amazon.awssdk.services.secretsmanager.model.GetSecretValueRespon
 
 import java.net.URI;
 
-import static java.lang.String.format;
 import static software.amazon.awssdk.auth.credentials.AwsBasicCredentials.create;
 import static software.amazon.awssdk.auth.credentials.StaticCredentialsProvider.create;
 
@@ -29,15 +30,24 @@ import static software.amazon.awssdk.auth.credentials.StaticCredentialsProvider.
 public class SecretsManagerConfig {
 
     private final AwsProperties awsProperties;
+    private final Environment environment;
     private final ObjectMapper objectMapper;
 
     @Bean
     public SecretsManagerProperties secretsManager() {
+        final var profiles = environment.getActiveProfiles().length == 0
+                ? environment.getDefaultProfiles() : environment.getActiveProfiles();
+        final boolean local = environment.matchesProfiles("lcl");
+        if (local && profiles.length != 1) {
+            throw new ConfigurationException("The lcl profile must be used alone");
+        }
+        if (!StringUtils.hasText(awsProperties.region()) || !StringUtils.hasText(awsProperties.secretsManagerName())) {
+            throw new ConfigurationException("AWS_REGION and AWS_SECRETS_MANAGER_NAME are required");
+        }
         final var client = SecretsManagerClient.builder()
-                .region(Region.US_EAST_1);
+                .region(Region.of(awsProperties.region()));
 
-        if (!awsProperties.url().isEmpty() && !awsProperties.accessKeyid().isEmpty()
-                && !awsProperties.secretAccessKeyid().isEmpty()) {
+        if (local) {
             client.endpointOverride(URI.create(awsProperties.url()))
                     .credentialsProvider(create(
                             create(awsProperties.accessKeyid(), awsProperties.secretAccessKeyid())));
@@ -53,10 +63,7 @@ public class SecretsManagerConfig {
             final var response = clientBuild.getSecretValue(request);
             return map(response);
         } catch (Exception e) {
-            final var message = format("An error occurred when obtaining information from the secrets manager %s",
-                    awsProperties.secretsManagerName());
-            log.error(e.getLocalizedMessage());
-            throw new ConfigurationException(message);
+            throw new ConfigurationException("Failed to obtain database secret");
         }
     }
 
